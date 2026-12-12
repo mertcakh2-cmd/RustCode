@@ -1,44 +1,101 @@
-name: RustCode Android APK
+
+name: RustCode Android Release
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
+    inputs:
+      tag:
+        description: "Release version (example: v1.0.0)"
+        required: true
+        default: "v1.0.0"
+        type: string
+
+permissions:
+  contents: write
 
 jobs:
   build:
+    name: Build and Release APK
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Install Rust
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
 
       - name: Setup Android SDK
-  uses: android-actions/setup-android@v4
-  with:
-    packages: platform-tools
-
-- name: Install Android platform and NDK
-  run: |
-    sdkmanager "platforms;android-35" "ndk;27.2.12479018"
-
-      - name: Install NDK
-        run: sdkmanager "ndk;27.2.12479018"
-
-      - name: Install cargo-apk
-        run: cargo install cargo-apk --locked
-
-      - name: Build Android APK
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/27.2.12479018
-        run: cargo apk build --release
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+        uses: android-actions/setup-android@v4
         with:
-          name: RustCode-Android
-          path: target/release/apk/*.apk
+          packages: platform-tools
+
+      - name: Install Android SDK platform and NDK
+        run: |
+          sdkmanager --install \
+            "platforms;android-35" \
+            "ndk;27.2.12479018"
+
+      - name: Configure Android NDK
+        run: |
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Install cargo-apk2
+        run: cargo install cargo-apk2 --locked
+
+      - name: Build RustCode APK
+        run: |
+          cargo apk2 build \
+            --target aarch64-linux-android \
+            --lib \
+            --release
+
+      - name: Prepare APK
+        id: apk
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          APK=$(find target/release/apk \
+            -maxdepth 1 -type f -name "*.apk" | head -n 1)
+
+          if [ -z "$APK" ]; then
+            echo "ERROR: APK was not generated!"
+            exit 1
+          fi
+
+          mkdir -p release
+          cp "$APK" "release/RustCode-${{ inputs.tag }}.apk"
+
+          echo "path=release/RustCode-${{ inputs.tag }}.apk" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release and Tag
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: RustCode ${{ inputs.tag }}
+          body: |
+            # RustCode ${{ inputs.tag }}
+
+            Native Android IDE built with Rust and Slint.
+
+            ## Download
+            Download the APK below and install it on your Android device.
+
+            Architecture: ARM64 (aarch64)
+          generate_release_notes: true
+          files: release/*.apk
+          fail_on_unmatched_files: true
+          make_latest: true
