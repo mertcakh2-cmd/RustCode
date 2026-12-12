@@ -1,0 +1,178 @@
+import { Button, TextEdit } from "std-widgets.slint";
+
+export component MainWindow inherits Window {
+    title: "RustCode";
+    width: 1000px;
+    height: 700px;
+    background: #0b0e14;
+
+    in-out property <string> editor_text:
+        "// RustCode\n\nfn main() {\n    println!(\"Hello, RustCode!\");\n}";
+
+    in-out property <string> status: "Ready";
+
+    callback save_clicked();
+    callback build_clicked();
+    callback run_clicked();
+
+    VerticalLayout {
+        spacing: 0px;
+
+        Rectangle {
+            height: 54px;
+            background: #151a24;
+
+            HorizontalLayout {
+                padding: 12px;
+                alignment: center;
+                spacing: 12px;
+
+                Text {
+                    text: "🦀 RustCode";
+                    color: #f5a742;
+                    font-size: 22px;
+                    font-weight: 700;
+                }
+
+                Rectangle { horizontal-stretch: 1; }
+
+                Button {
+                    text: "Save";
+                    clicked => { root.save_clicked(); }
+                }
+
+                Button {
+                    text: "Build";
+                    clicked => { root.build_clicked(); }
+                }
+
+                Button {
+                    text: "Run";
+                    clicked => { root.run_clicked(); }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 0px;
+
+            Rectangle {
+                width: 190px;
+                background: #111620;
+
+                VerticalLayout {
+                    padding: 12px;
+                    spacing: 12px;
+
+                    Text {
+                        text: "EXPLORER";
+                        color: #8290a4;
+                        font-size: 12px;
+                    }
+
+                    Text {
+                        text: "▼ RUSTCODE";
+                        color: #e2e8f0;
+                    }
+
+                    Text {
+                        text: "📁 src";
+                        color: #9caec4;
+                    }
+
+                    Text {
+                        text: "   🦀 main.rs";
+                        color: #f5b85b;
+                    }
+
+                    Text {
+                        text: "📄 Cargo.toml";
+                        color: #9caec4;
+                    }
+
+                    Text {
+                        text: "📁 ui";
+                        color: #9caec4;
+                    }
+
+                    Text {
+                        text: "📄 main.slint";
+                        color: #9caec4;
+                    }
+
+                    Rectangle { vertical-stretch: 1; }
+
+                    Text {
+                        text: "RUST ANALYZER";
+                        color: #8290a4;
+                    }
+
+                    Text {
+                        text: "Workspace ready";
+                        color: #4ade80;
+                    }
+                }
+            }
+
+            VerticalLayout {
+                spacing: 0px;
+
+                Rectangle {
+                    height: 38px;
+                    background: #171d29;
+
+                    Text {
+                        text: "  🦀 main.rs";
+                        color: #f5b85b;
+                        vertical-alignment: center;
+                    }
+                }
+
+                Rectangle {
+                    vertical-stretch: 1;
+                    background: #0b0e14;
+
+                    TextEdit {
+                        text <=> root.editor_text;
+                        font-size: 15px;
+                        font-family: "JetBrains Mono";
+                        color: #e2e8f0;
+                    }
+                }
+
+                Rectangle {
+                    height: 100px;
+                    background: #111620;
+
+                    VerticalLayout {
+                        padding: 12px;
+
+                        Text {
+                            text: "OUTPUT / TERMINAL";
+                            color: #f5b85b;
+                            font-size: 11px;
+                        }
+
+                        Text {
+                            text: root.status;
+                            color: #a7b5c8;
+                            font-size: 12px;
+                        }
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            height: 25px;
+            background: #263c59;
+
+            Text {
+                text: "Rust | UTF-8 | RustCode 1.0";
+                color: white;
+                font-size: 11px;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
